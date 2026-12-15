@@ -1,0 +1,10 @@
+{% extends "todo/base.html" %}
+{% block content %}
+<h4 class="mb-3">Edit task</h4>
+<form action="{% url 'editTodo' todo.id %}" method="POST" class="input-group mb-3">
+  {% csrf_token %}
+  <input type="text" name="content" class="form-control" value="{{ todo.content }}" required />
+  <input type="submit" value="Save" class="btn btn-primary" />
+</form>
+<a href="{% url 'home' %}">Cancel</a>
+{% endblock %}

@@ -1,1 +1,9 @@
-/django_todoenv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+.env
+.venv/
+venv/
+django_todoenv/
+.DS_Store

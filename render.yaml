@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: todo-list
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: gunicorn myapp.wsgi:application
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"

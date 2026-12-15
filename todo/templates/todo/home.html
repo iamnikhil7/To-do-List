@@ -1,7 +1,7 @@
 {% extends "todo/base.html" %}
 {% block content %}
 
-<form action="/addTodo/" method="POST" class="input-group mb-3">
+<form action="{% url 'addTodo' %}" method="POST" class="input-group mb-3">
   {% csrf_token %}
 
   <input type="text" name="content" class="form-control" placeholder="Enter your task"
@@ -21,14 +21,9 @@
     <p class="card-text">{{post.content}}</p>
 
     <div class="input-group mb-3">
-      <!--
-        <form action="/edit/{{post.id}}/" method="POST">
-        {% csrf_token %}
-        <a href="#" class="btn btn-info">Edit</a>
-      </form>
-      -->
-      <form action="/delete/{{post.id}}/" method="POST">{% csrf_token %}
-        <input type="submit" href="#" class="btn btn-danger" value="Delete">
+      <a href="{% url 'editTodo' post.id %}" class="btn btn-info mr-2">Edit</a>
+      <form action="{% url 'deleteTodo' post.id %}" method="POST">{% csrf_token %}
+        <input type="submit" class="btn btn-danger" value="Delete">
       </form>
     </div>
   </div>
