@@ -1,5 +1,7 @@
 # To-do List
 
+**Live app:** [todo-list-g42g.onrender.com](https://todo-list-g42g.onrender.com) (free plan: the first visit can take up to a minute to wake up)
+
 A small Django web app for keeping a personal task list. Each person signs up with their own account and only sees, edits and deletes their own tasks.
 
 ## Features
