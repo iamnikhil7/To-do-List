@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from todo.views import home, addTodo, deleteTodo, editTodo
+from todo.views import home, addTodo, deleteTodo, editTodo, toggleTodo, clearCompleted
 from django.contrib.auth import views as auth_views
 from users import views as users_views
 
@@ -17,5 +17,7 @@ urlpatterns = [
     path("addTodo/", addTodo, name="addTodo"),
     path("delete/<int:item_id>/", deleteTodo, name="deleteTodo"),
     path("edit/<int:item_id>/", editTodo, name="editTodo"),
+    path("toggle/<int:item_id>/", toggleTodo, name="toggleTodo"),
+    path("clear-completed/", clearCompleted, name="clearCompleted"),
 
 ]
