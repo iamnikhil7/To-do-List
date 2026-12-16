@@ -1,10 +1,27 @@
 {% extends "todo/base.html" %}
 {% block content %}
-<h4 class="mb-3">Edit task</h4>
-<form action="{% url 'editTodo' todo.id %}" method="POST" class="input-group mb-3">
-  {% csrf_token %}
-  <input type="text" name="content" class="form-control" value="{{ todo.content }}" required />
-  <input type="submit" value="Save" class="btn btn-primary" />
-</form>
-<a href="{% url 'home' %}">Cancel</a>
+<div class="panel">
+  <h1 class="h4 mb-3">Edit task</h1>
+  <form action="{% url 'editTodo' todo.id %}" method="POST">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="content">Task</label>
+      <input type="text" id="content" name="content" class="form-control" value="{{ todo.content }}" maxlength="300" required autofocus>
+    </div>
+    <div class="form-row">
+      <div class="form-group col-sm-6">
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority" class="custom-select">
+          {% for value, label in priorities %}<option value="{{ value }}" {% if value == todo.priority %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group col-sm-6">
+        <label for="due_date">Due date</label>
+        <input type="date" id="due_date" name="due_date" class="form-control" value="{{ todo.due_date|date:'Y-m-d' }}">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="{% url 'home' %}" class="btn btn-link">Cancel</a>
+  </form>
+</div>
 {% endblock %}

@@ -1,38 +1,129 @@
 {% extends "todo/base.html" %}
-{% block content %}
-
-<form action="{% url 'addTodo' %}" method="POST" class="input-group mb-3">
-  {% csrf_token %}
-
-  <input type="text" name="content" class="form-control" placeholder="Enter your task"
-    aria-describedby="button-addon2" />
-  <input type="submit" value="Add" class="btn btn-outline-secondary" />
-</form>
-{% for post in all_todo %}
-
-<div class="card border-dark mb-3">
-  <div class="card-header"><b>{{post.author}}</b> <small>{{post.date_posted}}</small></div>
-  <div class="card-body text-dark">
-    <h5 class="card-title">
-      {% if post.title != "" %}
-        {{post.title}}
-      {% endif  %}
-    </h5>
-    <p class="card-text">{{post.content}}</p>
-
-    <div class="input-group mb-3">
-      <a href="{% url 'editTodo' post.id %}" class="btn btn-info mr-2">Edit</a>
-      <form action="{% url 'deleteTodo' post.id %}" method="POST">{% csrf_token %}
-        <input type="submit" class="btn btn-danger" value="Delete">
-      </form>
-    </div>
-  </div>
-
-</div>
-
-{% endfor %}
+{% block head %}
+<style>
+  .summary h1 { font-size: 1.6rem; font-weight: 700; margin: 0; }
+  .summary p { color: var(--muted); margin: .25rem 0 0; }
+  .progress { height: 8px; border-radius: 99px; background: #eeebe4; }
+  .progress-bar { background: var(--accent); border-radius: 99px; }
+  .add { display: grid; grid-template-columns: 1fr 130px 160px auto; gap: .5rem; }
+  @media (max-width: 640px) { .add { grid-template-columns: 1fr 1fr; } .add input[name=content] { grid-column: 1 / -1; } }
+  .tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+  .tabs a { color: var(--muted); padding: .35rem .8rem; border-radius: 99px; font-size: .92rem; }
+  .tabs a.on { background: var(--ink); color: #fff; }
+  .tabs a:hover { text-decoration: none; color: var(--ink); }
+  .tabs a.on:hover { color: #fff; }
+  .tools .form-control, .tools .custom-select { height: 34px; font-size: .9rem; }
+  .task { display: flex; align-items: flex-start; gap: .8rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+  .task:first-child { border-top: 0; }
+  .check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #c9c4ba; background: #fff; flex: none; margin-top: 2px; padding: 0; line-height: 1; color: #fff; font-size: 13px; }
+  .check:hover { border-color: var(--accent); }
+  .task.done .check { background: var(--accent); border-color: var(--accent); }
+  .task .text { flex: 1; min-width: 0; }
+  .task .text p { margin: 0; word-wrap: break-word; }
+  .task.done .text p { color: var(--done); text-decoration: line-through; }
+  .meta { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+  .meta span { margin-right: .7rem; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; vertical-align: 1px; }
+  .p3 { background: #e5484d; } .p2 { background: #f5a524; } .p1 { background: #8fb4ff; }
+  .late { color: #d93036; font-weight: 600; }
+  .today { color: #c27803; font-weight: 600; }
+  .actions { display: flex; gap: .3rem; opacity: .55; }
+  .task:hover .actions { opacity: 1; }
+  .actions a, .actions button { font-size: .82rem; color: var(--muted); background: none; border: 0; padding: .15rem .4rem; border-radius: 6px; }
+  .actions a:hover, .actions button:hover { background: #f1eee8; color: var(--ink); text-decoration: none; }
+  .empty { text-align: center; color: var(--muted); padding: 2.5rem 0 1.5rem; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; font-size: .88rem; color: var(--muted); }
+  .footer-row button { background: none; border: 0; color: var(--muted); padding: 0; }
+  .footer-row button:hover { color: #d93036; }
+</style>
 {% endblock %}
 
+{% block content %}
+<section class="summary mb-4">
+  <h1>Hi {{ user.username }}.</h1>
+  {% if total %}
+    <p>{{ active }} to do, {{ done }} done{% if overdue %}, <span class="late">{{ overdue }} overdue</span>{% endif %}.</p>
+    <div class="progress mt-3" title="{{ percent }}% done"><div class="progress-bar" style="width: {{ percent }}%"></div></div>
+  {% else %}
+    <p>Nothing on your list yet. Add your first task below.</p>
+  {% endif %}
+</section>
 
-{% block todo_objects %}
+<form action="{% url 'addTodo' %}" method="POST" class="panel add mb-3">
+  {% csrf_token %}
+  <input type="hidden" name="next_query" value="{{ query }}">
+  <input type="text" name="content" class="form-control" placeholder="What do you need to do?" maxlength="300" autofocus>
+  <select name="priority" class="custom-select" aria-label="Priority">
+    {% for value, label in priorities %}<option value="{{ value }}" {% if value == 2 %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <input type="date" name="due_date" class="form-control" aria-label="Due date">
+  <button type="submit" class="btn btn-primary">Add</button>
+</form>
+
+<div class="panel">
+  <form method="GET" class="tools mb-2">
+    <div class="tabs">
+      <a href="?show=all&sort={{ sort }}{% if search %}&q={{ search|urlencode }}{% endif %}" class="{% if show == 'all' %}on{% endif %}">All {{ total }}</a>
+      <a href="?show=active&sort={{ sort }}{% if search %}&q={{ search|urlencode }}{% endif %}" class="{% if show == 'active' %}on{% endif %}">To do {{ active }}</a>
+      <a href="?show=done&sort={{ sort }}{% if search %}&q={{ search|urlencode }}{% endif %}" class="{% if show == 'done' %}on{% endif %}">Done {{ done }}</a>
+    </div>
+    <div class="d-flex" style="gap:.5rem">
+      <input type="hidden" name="show" value="{{ show }}">
+      <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search" style="width: 150px">
+      <select name="sort" class="custom-select" onchange="this.form.submit()" style="width: 130px" aria-label="Sort">
+        <option value="new" {% if sort == 'new' %}selected{% endif %}>Newest</option>
+        <option value="due" {% if sort == 'due' %}selected{% endif %}>Due date</option>
+        <option value="priority" {% if sort == 'priority' %}selected{% endif %}>Priority</option>
+      </select>
+    </div>
+  </form>
+
+  <div>
+    {% for post in all_todo %}
+    <div class="task {% if post.completed %}done{% endif %}">
+      <form action="{% url 'toggleTodo' post.id %}" method="POST">{% csrf_token %}
+        <input type="hidden" name="next_query" value="{{ query }}">
+        <button type="submit" class="check" title="{% if post.completed %}Mark as not done{% else %}Mark as done{% endif %}">{% if post.completed %}&#10003;{% endif %}</button>
+      </form>
+      <div class="text">
+        <p>{% if post.title %}<b>{{ post.title }}:</b> {% endif %}{{ post.content }}</p>
+        <div class="meta">
+          <span><i class="dot p{{ post.priority }}"></i>{{ post.get_priority_display }}</span>
+          {% if post.due_date %}
+            {% if post.is_overdue %}<span class="late">Overdue, was due {{ post.due_date|date:"M j" }}</span>
+            {% elif post.is_due_today %}<span class="today">Due today</span>
+            {% else %}<span>Due {{ post.due_date|date:"M j" }}</span>{% endif %}
+          {% endif %}
+          {% if post.completed and post.completed_at %}<span>Done {{ post.completed_at|timesince }} ago</span>
+          {% else %}<span>Added {{ post.date_posted|date:"M j" }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="actions">
+        <a href="{% url 'editTodo' post.id %}">Edit</a>
+        <form action="{% url 'deleteTodo' post.id %}" method="POST">{% csrf_token %}
+          <input type="hidden" name="next_query" value="{{ query }}">
+          <button type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+    {% empty %}
+      <p class="empty">
+        {% if search %}No tasks match "{{ search }}".
+        {% elif show == 'done' %}Nothing finished yet. You've got this.
+        {% elif show == 'active' and total %}All done. Nice work.
+        {% else %}Your list is empty.{% endif %}
+      </p>
+    {% endfor %}
+  </div>
+
+  {% if done %}
+  <div class="footer-row border-top pt-3 mt-1">
+    <span>{{ percent }}% complete</span>
+    <form action="{% url 'clearCompleted' %}" method="POST">{% csrf_token %}
+      <input type="hidden" name="next_query" value="{{ query }}">
+      <button type="submit">Clear {{ done }} finished</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

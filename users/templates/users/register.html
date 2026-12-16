@@ -1,7 +1,7 @@
 {% extends 'todo/base.html' %}
 {% load crispy_forms_tags %}
 {% block content %}
-<div>
+<div class="panel">
     <form method="POST">
         {% csrf_token %}
         <fieldset class="form-group">
